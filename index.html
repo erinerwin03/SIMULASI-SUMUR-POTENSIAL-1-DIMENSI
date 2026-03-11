@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Mechanics - Particle in a Box</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+
+    <style>
+        /* SISTEM VARIABEL CSS UNTUK DARK/LIGHT MODE */
+        :root {
+            --bg-main: #121212; --bg-panel: #1f1f1f; --bg-card: #121212;
+            --text-main: #ffffff; --text-muted: #aaa; --border-color: #333;
+            --canvas-bg: #000; --canvas-shadow: inset 0 0 30px rgba(0,0,0,1);
+            --header-border: #333; --box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            --neon-glow: 0 0 5px;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #eef2f5; --bg-panel: #ffffff; --bg-card: #f8f9fa;
+            --text-main: #212529; --text-muted: #6c757d; --border-color: #ced4da;
+            --canvas-bg: #f8f9fa; --canvas-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+            --header-border: #dee2e6; --box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            --neon-glow: 0 0 0px;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-main); color: var(--text-main); margin: 0; display: flex; flex-direction: column; height: 100vh; transition: 0.3s; }
+        
+        header { background-color: var(--bg-panel); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--header-border); transition: 0.3s; }
+        .logo-section h1 { font-size: 1.2rem; color: #00b8a9; margin: 0; }
+        [data-theme="dark"] .logo-section h1 { color: #00ffcc; text-shadow: var(--neon-glow) #00ffcc; }
+        .header-title h2 { font-size: 1rem; color: #ff9800; margin: 0; }
+        .banner { height: 5px; background-color: #ff9800; }
+        [data-theme="dark"] .banner { box-shadow: var(--neon-glow) #ff9800; }
+
+        .btn-theme { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); padding: 5px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-theme:hover { background: var(--border-color); }
+
+        .main-container { display: flex; flex: 1; padding: 20px; gap: 20px; overflow: hidden; }
+        .panel { background-color: var(--bg-panel); padding: 20px 15px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--box-shadow); transition: 0.3s; }
+        .controls-panel { flex: 0 0 260px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+        .side-panels { flex: 0 0 260px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+        
+        .slider-group { display: flex; flex-direction: column; gap: 8px; }
+        .slider-header { display: flex; justify-content: space-between; align-items: center; }
+        .slider-header label { font-size: 0.9rem; color: var(--text-muted); font-weight: bold; }
+        .live-val { font-size: 1.1rem; font-weight: bold; background: var(--bg-card); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border-color); color: var(--text-main); }
+        .slider-group input { width: 100%; cursor: pointer; }
+        
+        .playback-controls { display: flex; gap: 10px; margin-top: 5px; }
+        .btn { flex: 1; padding: 10px 5px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; background-color: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); font-size: 0.9rem; }
+        .btn:hover { filter: brightness(1.2); }
+        .btn-play { border-bottom: 3px solid #00c853; }
+        .btn-pause { border-bottom: 3px solid #ff9800; }
+        .btn-reset { border-bottom: 3px solid #d50000; }
+        .btn.active { background-color: var(--border-color); box-shadow: inset 0 3px 6px rgba(0,0,0,0.2); }
+
+        .plot-area { flex: 1; background-color: var(--canvas-bg); border: 1px solid var(--border-color); border-radius: 8px; position: relative; display: flex; justify-content: center; align-items: center; box-shadow: var(--canvas-shadow); overflow: hidden; transition: 0.3s; }
+        canvas { display: block; cursor: crosshair; width: 100%; height: 100%; }
+        canvas:active { cursor: grabbing; }
+        .plot-info { position: absolute; top: 15px; right: 15px; text-align: right; font-size: 0.9rem; color: var(--text-main); background: var(--bg-panel); padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); pointer-events: none; opacity: 0.9; }
+        .zoom-hint { position: absolute; bottom: 15px; left: 15px; font-size: 0.8rem; color: var(--text-muted); pointer-events: none; }
+
+        .side-panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .side-panel-header h3 { font-size: 1rem; margin: 0; color: #00b8a9; }
+        [data-theme="dark"] .side-panel-header h3 { color: #00e5ff; }
+        .equation-box { background: var(--bg-card); padding: 15px 10px; border-radius: 5px; border: 1px solid var(--border-color); margin-bottom: 10px; overflow-x: auto; text-align: center; color: #ff9800;}
+        .observation { color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
+
+        .measurements-panel { background-color: var(--bg-panel); padding: 15px 20px; margin: 0 20px 20px 20px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--box-shadow); transition: 0.3s; }
+        .measurements-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .measurements-panel h3 { font-size: 1.1rem; margin: 0; color: #ff9800; }
+        .cards-container { display: flex; justify-content: space-between; gap: 15px; }
+        .card { flex: 1; background-color: var(--bg-card); padding: 10px; border-radius: 4px; border: 1px solid var(--border-color); text-align: center; transition: 0.3s; }
+        .card-header { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; font-weight: bold; }
+        .card-value { font-size: 1.2rem; font-weight: bold; color: var(--text-main); }
+        .card-unit { font-size: 0.8rem; color: var(--text-muted); }
+
+        .text-cyan { color: #009688; } [data-theme="dark"] .text-cyan { color: #00e5ff; text-shadow: 0 0 5px #00e5ff; }
+        .text-green { color: #2e7d32; } [data-theme="dark"] .text-green { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .text-orange { color: #e65100; } [data-theme="dark"] .text-orange { color: #ff9800; text-shadow: 0 0 5px #ff9800; }
+        .text-yellow { color: #fbc02d; } [data-theme="dark"] .text-yellow { color: #ffeb3b; text-shadow: 0 0 5px #ffeb3b; }
+        .text-magenta { color: #c2185b; } [data-theme="dark"] .text-magenta { color: #ff00ff; text-shadow: 0 0 5px #ff00ff; }
+        .text-purple { color: #6a1b9a; } [data-theme="dark"] .text-purple { color: #b027ff; text-shadow: 0 0 5px #b027ff; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section"><h1>Quantum Simulator Pro</h1></div>
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="header-title"><h2>Particle in an Infinite Potential Well</h2></div>
+            <button id="themeToggle" class="btn-theme">☀️ Mode Siang</button>
+        </div>
+    </header>
+    <div class="banner"></div>
+
+    <div class="main-container">
+        <div class="panel controls-panel">
+            <div class="slider-group">
+                <div class="slider-header"><label>Quantum No. (n)</label><span class="live-val text-cyan" id="lblN">2</span></div>
+                <input type="range" id="nSlider" min="1" max="10" value="2">
+            </div>
+            <div class="slider-group">
+                <div class="slider-header"><label>Well Width (L)</label><span class="live-val text-green" id="lblL">20 nm</span></div>
+                <input type="range" id="lSlider" min="5" max="40" value="20" step="1">
+            </div>
+            <div class="slider-group">
+                <div class="slider-header"><label>Mass (m)</label><span class="live-val text-orange" id="lblM">1.0 mₑ</span></div>
+                <input type="range" id="mSlider" min="0.1" max="5.0" value="1.0" step="0.1">
+            </div>
+            <hr style="border-color: var(--border-color); width: 100%; margin: 5px 0;">
+            <div class="slider-group">
+                <div class="slider-header"><label>Anim. Speed</label><span class="live-val" style="color: var(--text-muted);" id="lblSpeed">30</span></div>
+                <input type="range" id="speedSlider" min="1" max="100" value="30">
+            </div>
+            
+            <div class="playback-controls">
+                <button class="btn btn-play" id="btnPlay">▶ Start</button>
+                <button class="btn btn-pause active" id="btnPause">⏸ Pause</button>
+                <button class="btn btn-reset" id="btnReset">⟲ Reset</button>
+            </div>
+        </div>
+
+        <div class="plot-area" id="canvasContainer">
+            <div class="plot-info">
+                <strong>State:</strong> <span id="infoN" class="text-cyan">n=2</span><br>
+                <strong>Width:</strong> <span id="infoL" class="text-green">20 nm</span><br>
+                <strong>Mass:</strong> <span id="infoM" class="text-orange">1.0 mₑ</span>
+            </div>
+            <div class="zoom-hint">Scroll: Zoom | Drag: Pan | Hover: Analisis Titik</div>
+            <canvas id="quantumCanvas"></canvas>
+        </div>
+
+        <div class="panel side-panels">
+            <div>
+                <div class="side-panel-header"><h3 class="text-orange">🔑 Key Equations</h3></div>
+                <div class="equation-box">$$ \Psi(x,t) = \sqrt{\frac{2}{L}} \sin\left(\frac{n\pi x}{L}\right) e^{-i \frac{E}{\hbar} t} $$</div>
+                <div class="equation-box">$$ E_n = \frac{n^2 h^2}{8mL^2} $$</div>
+            </div>
+            <div>
+                <div class="side-panel-header"><h3 class="text-yellow">💡 Observations</h3></div>
+                <div class="observation" id="obsText">Tekan <b>Start</b>. Area yang diarsir (bayangan) menunjukkan <b>Kepadatan Probabilitas ($|\Psi|^2$)</b>. Garis horizontal menunjukkan level energi.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="measurements-panel">
+        <div class="measurements-header"><h3 class="text-cyan">📊 LIVE MEASUREMENTS</h3></div>
+        <div class="cards-container">
+            <div class="card"><div class="card-header">ENERGY (E_n)</div><div class="card-value text-yellow" id="valEnergy">0.000</div><div class="card-unit">eV</div></div>
+            <div class="card"><div class="card-header">WAVELENGTH (λ)</div><div class="card-value text-cyan" id="valWavelength">0.00</div><div class="card-unit">nm</div></div>
+            <div class="card"><div class="card-header">NODES</div><div class="card-value text-magenta" id="valNodes">0</div><div class="card-unit">points</div></div>
+            <div class="card"><div class="card-header">MAX PROBABILITY</div><div class="card-value text-green" id="valProb">0.00</div><div class="card-unit">|Ψ|²</div></div>
+            <div class="card"><div class="card-header">SIM TIME (t)</div><div class="card-value text-orange" id="valTime">0.0</div><div class="card-unit">fs</div></div>
+            <div class="card"><div class="card-header">QUANTUM STATE</div><div class="card-value text-purple" id="valState">n=2</div><div class="card-unit" id="valStateDesc">1st Excited</div></div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIKA TEMA (DARK/LIGHT MODE) ---
+        const themeToggle = document.getElementById('themeToggle');
+        let isLightMode = false;
+        themeToggle.addEventListener('click', () => {
+            isLightMode = !isLightMode;
+            document.documentElement.setAttribute('data-theme', isLightMode ? 'light' : 'dark');
+            themeToggle.textContent = isLightMode ? '🌙 Mode Malam' : '☀️ Mode Siang';
+        });
+
+        const canvas = document.getElementById('quantumCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+        
+        const sliders = { n: document.getElementById('nSlider'), l: document.getElementById('lSlider'), m: document.getElementById('mSlider'), speed: document.getElementById('speedSlider') };
+        const labels = { n: document.getElementById('lblN'), l: document.getElementById('lblL'), m: document.getElementById('lblM'), speed: document.getElementById('lblSpeed') };
+        const btnPlay = document.getElementById('btnPlay');
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+
+        // STATE ANIMASI
+        let isPlaying = false; 
+        let timeSteps = 0;
+        
+        // STATE KAMERA & MOUSE
+        let zoom = 1; let offsetX = 0; let offsetY = 0;
+        let isDragging = false; let startDragX = 0; let startDragY = 0;
+        let mouseX = -1000; let mouseY = -1000; let isHovering = false;
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function updateSliderLabels() {
+            labels.n.textContent = sliders.n.value;
+            labels.l.textContent = sliders.l.value + " nm";
+            labels.m.textContent = parseFloat(sliders.m.value).toFixed(1) + " mₑ";
+            labels.speed.textContent = sliders.speed.value;
+        }
+
+        Object.values(sliders).forEach(slider => {
+            slider.addEventListener('input', updateSliderLabels);
+        });
+
+        // KONTROL MOUSE
+        canvas.addEventListener('mousedown', (e) => { isDragging = true; startDragX = e.clientX - offsetX; startDragY = e.clientY - offsetY; canvas.style.cursor = 'grabbing'; });
+        window.addEventListener('mouseup', () => { isDragging = false; canvas.style.cursor = 'crosshair'; });
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect(); mouseX = e.clientX - rect.left; mouseY = e.clientY - rect.top; isHovering = true;
+            if (isDragging) { offsetX = e.clientX - startDragX; offsetY = e.clientY - startDragY; }
+        });
+        canvas.addEventListener('mouseleave', () => { isHovering = false; isDragging = false; });
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomSpeed = 0.05;
+            if (e.deltaY < 0) zoom *= (1 + zoomSpeed); else zoom *= (1 - zoomSpeed);
+            zoom = Math.max(0.4, Math.min(zoom, 5));
+        });
+
+        // KONTROL TOMBOL START/PAUSE
+        btnPlay.addEventListener('click', () => { isPlaying = true; btnPlay.classList.add('active'); btnPause.classList.remove('active'); });
+        btnPause.addEventListener('click', () => { isPlaying = false; btnPause.classList.add('active'); btnPlay.classList.remove('active'); });
+        btnReset.addEventListener('click', () => {
+            isPlaying = false; btnPause.classList.add('active'); btnPlay.classList.remove('active');
+            timeSteps = 0; zoom = 1; offsetX = 0; offsetY = 0;
+            sliders.n.value = 2; sliders.l.value = 20; sliders.m.value = 1.0; sliders.speed.value = 30;
+            updateSliderLabels();
+        });
+
+        // ANIMASI UTAMA INFINITE LOOP
+        function drawFrame() {
+            const n = parseInt(sliders.n.value);
+            const L_val = parseFloat(sliders.l.value);
+            const m_val = parseFloat(sliders.m.value);
+            const speed = parseInt(sliders.speed.value);
+            const dpr = window.devicePixelRatio || 1;
+            const rectWidth = canvas.width / dpr; const rectHeight = canvas.height / dpr;
+
+            ctx.clearRect(0, 0, rectWidth, rectHeight);
+            ctx.save();
+            ctx.translate(rectWidth / 2 + offsetX, rectHeight / 2 + offsetY);
+            ctx.scale(zoom, zoom);
+
+            const maxL = 40; const visualBaseWidth = 500; 
+            const currentVisualWidth = (L_val / maxL) * visualBaseWidth;
+            const halfWidth = currentVisualWidth / 2;
+            const halfH = 140; 
+
+            // Warna Dinamis
+            const gridColor = isLightMode ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+            const wallColor = isLightMode ? '#2e7d32' : '#00ff00';
+            const axisColor = isLightMode ? '#ccc' : '#444';
+            const shadowColorPsi = isLightMode ? 'rgba(0, 150, 255, 0.15)' : 'rgba(0, 229, 255, 0.2)';
+            const lineColorPsi = (n % 2 === 0) ? (isLightMode ? '#c2185b' : '#ff00ff') : (isLightMode ? '#009688' : '#00e5ff');
+
+            // 1. KISI-KISI
+            ctx.strokeStyle = gridColor; ctx.lineWidth = 1 / zoom; ctx.beginPath();
+            let stepX = visualBaseWidth / maxL * 5; 
+            for (let i = -halfWidth; i <= halfWidth; i += stepX) { ctx.moveTo(i, -rectHeight); ctx.lineTo(i, rectHeight); }
+            for (let i = -halfH; i <= halfH; i += 50) { ctx.moveTo(-rectWidth, i); ctx.lineTo(rectWidth, i); }
+            ctx.stroke();
+
+            // 2. TINGKAT ENERGI BACKGROUND
+            for (let i = 1; i <= 5; i++) {
+                let eY = - (i * i / 25) * halfH * 0.9;
+                ctx.strokeStyle = (i === n) ? (isLightMode ? '#f57f17' : '#ffeb3b') : (isLightMode ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)');
+                ctx.setLineDash((i === n) ? [8/zoom, 8/zoom] : [4/zoom, 4/zoom]);
+                ctx.lineWidth = (i === n) ? 2 / zoom : 1 / zoom;
+                ctx.beginPath(); ctx.moveTo(-halfWidth, eY); ctx.lineTo(halfWidth, eY); ctx.stroke();
+                
+                ctx.fillStyle = ctx.strokeStyle; ctx.font = `${10/zoom}px Arial`;
+                ctx.fillText(`E${i}`, halfWidth + (5/zoom), eY + (4/zoom));
+            }
+            ctx.setLineDash([]);
+
+            // 3. DINDING SUMUR & SUMBU DASAR
+            ctx.shadowBlur = isLightMode ? 0 : 10; ctx.shadowColor = wallColor; 
+            ctx.strokeStyle = wallColor; ctx.lineWidth = 4 / zoom;
+            ctx.beginPath(); ctx.moveTo(-halfWidth, -halfH); ctx.lineTo(-halfWidth, halfH); 
+            ctx.lineTo(halfWidth, halfH); ctx.lineTo(halfWidth, -halfH); ctx.stroke();
+            ctx.shadowBlur = 0; ctx.strokeStyle = axisColor; ctx.lineWidth = 1.5 / zoom;
+            ctx.beginPath(); ctx.moveTo(-rectWidth, 0); ctx.lineTo(rectWidth, 0); ctx.stroke();
+
+            // FISIKA: Waktu bertambah HANYA JIKA isPlaying aktif!
+            const E_actual = (n * n * 200) / (m_val * L_val * L_val);
+            const lambda = (2 * L_val) / n; const freq = E_actual * 1.5;
+            
+            if (isPlaying) {
+                timeSteps += speed * 0.005;
+            }
+            const phase = freq * timeSteps;
+
+            // 4. BAYANGAN PROBABILITAS (|Psi|^2)
+            ctx.beginPath(); ctx.moveTo(-halfWidth, 0);
+            for (let x = -halfWidth; x <= halfWidth; x++) {
+                const normalizedX = (x + halfWidth) / currentVisualWidth;
+                const psiSq = Math.pow(Math.sin(n * Math.PI * normalizedX), 2);
+                const y = -(psiSq * halfH * 0.85);
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(halfWidth, 0);
+            ctx.fillStyle = shadowColorPsi; ctx.fill();
+
+            // 5. GELOMBANG REAL (Psi)
+            ctx.shadowBlur = isLightMode ? 0 : 10; ctx.shadowColor = lineColorPsi;
+            ctx.strokeStyle = lineColorPsi; ctx.lineWidth = 3 / zoom;
+            ctx.beginPath();
+            for (let x = -halfWidth; x <= halfWidth; x++) {
+                const normalizedX = (x + halfWidth) / currentVisualWidth;
+                const psi = Math.sin(n * Math.PI * normalizedX) * Math.cos(phase);
+                const y = -(psi * halfH * 0.85); 
+                if (x === -halfWidth) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.restore(); 
+
+            // 6. TOOLTIP DATA
+            if (isHovering && !isDragging) {
+                const logicalX = (mouseX - (rectWidth / 2 + offsetX)) / zoom;
+                if (logicalX >= -halfWidth && logicalX <= halfWidth) {
+                    const normalizedX = (logicalX + halfWidth) / currentVisualWidth;
+                    const physicalX = (normalizedX * L_val);
+                    const psiVal = Math.sin(n * Math.PI * normalizedX) * Math.cos(phase);
+                    const psiSqVal = Math.pow(Math.sin(n * Math.PI * normalizedX), 2);
+                    
+                    const logicalY = -(psiVal * halfH * 0.85);
+                    const screenX = logicalX * zoom + (rectWidth / 2 + offsetX);
+                    const screenY = logicalY * zoom + (rectHeight / 2 + offsetY);
+
+                    ctx.beginPath(); ctx.arc(screenX, screenY, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = isLightMode ? '#000' : '#fff'; ctx.fill();
+                    ctx.strokeStyle = lineColorPsi; ctx.lineWidth = 2; ctx.stroke();
+
+                    let boxX = screenX + 15; if (boxX + 130 > rectWidth) boxX = screenX - 145;
+                    ctx.fillStyle = isLightMode ? 'rgba(255, 255, 255, 0.95)' : 'rgba(18, 18, 18, 0.9)';
+                    ctx.strokeStyle = isLightMode ? '#ccc' : '#333'; ctx.lineWidth = 1;
+                    ctx.fillRect(boxX, screenY - 50, 130, 70); ctx.strokeRect(boxX, screenY - 50, 130, 70);
+
+                    ctx.fillStyle = isLightMode ? '#009688' : '#00e5ff'; ctx.font = 'bold 12px Arial';
+                    ctx.fillText(`x = ${physicalX.toFixed(2)} nm`, boxX + 10, screenY - 30);
+                    ctx.fillStyle = isLightMode ? '#e65100' : '#ff9800';
+                    ctx.fillText(`Ψ = ${psiVal.toFixed(3)}`, boxX + 10, screenY - 10);
+                    ctx.fillStyle = isLightMode ? '#6a1b9a' : '#b027ff';
+                    ctx.fillText(`|Ψ|² = ${psiSqVal.toFixed(3)}`, boxX + 10, screenY + 10);
+                }
+            }
+
+            // UPDATE DATA PANEL BAWAH
+            document.getElementById('valEnergy').textContent = E_actual.toFixed(3);
+            document.getElementById('valWavelength').textContent = lambda.toFixed(2);
+            document.getElementById('valNodes').textContent = n - 1;
+            document.getElementById('valProb').textContent = (2/L_val).toFixed(3);
+            document.getElementById('valTime').textContent = timeSteps.toFixed(1);
+            document.getElementById('valState').textContent = 'n = ' + n;
+            document.getElementById('valStateDesc').textContent = (n === 1) ? 'Ground State' : `${n-1}${n-1===1?'st':n-1===2?'nd':n-1===3?'rd':'th'} Excited`;
+
+            // LOOP HARUS SELALU BERJALAN
+            requestAnimationFrame(drawFrame);
+        }
+
+        // INIT PROGRAM
+        updateSliderLabels();
+        requestAnimationFrame(drawFrame); // Mulai Loop Pertama Kali
+    </script>
+</body>
+</html>
